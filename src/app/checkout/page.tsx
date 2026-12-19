@@ -88,7 +88,16 @@ export default function CheckoutPage() {
         const res = await fetch("/api/checkout", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ items: cart, shippingFee: effectiveShipping }),
+          body: JSON.stringify({
+            items: cart.map((item) => ({
+              id: item.id,
+              quantity: item.quantity,
+              selectedColor: item.selectedColor,
+              selectedSize: item.selectedSize,
+            })),
+            shippingMethod,
+            promoCode: appliedPromo?.code,
+          }),
         });
         const data = await res.json();
         if (data.url && !data.demo) {
