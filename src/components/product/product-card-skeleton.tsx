@@ -26,22 +26,21 @@ export function ProductCardSkeleton({ variant = "grid" }: { variant?: "grid" | "
   }
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-2xl border bg-card">
-      <Skeleton className="aspect-[4/4.2] w-full rounded-none" />
-      <div className="space-y-3 p-4">
+    <div className="flex flex-col overflow-hidden rounded-xl border bg-card">
+      <Skeleton className="aspect-[5/4] w-full rounded-none" />
+      <div className="space-y-2.5 p-3.5">
         <div className="flex items-center justify-between">
           <Skeleton className="h-3 w-16" />
-          <Skeleton className="h-3 w-14" />
+          <Skeleton className="h-3 w-10" />
         </div>
         <Skeleton className="h-4 w-4/5" />
-        <Skeleton className="h-3 w-full" />
-        <div className="flex gap-1.5 pt-1">
-          <Skeleton className="h-4 w-4 rounded-full" />
-          <Skeleton className="h-4 w-4 rounded-full" />
-        </div>
-        <div className="flex items-center justify-between pt-2">
-          <Skeleton className="h-6 w-20" />
-          <Skeleton className="h-3 w-14" />
+        <Skeleton className="h-3 w-1/2" />
+        <div className="flex items-center justify-between border-t border-border/50 pt-2.5">
+          <Skeleton className="h-5 w-16" />
+          <div className="flex gap-1.5">
+            <Skeleton className="h-3 w-3 rounded-full" />
+            <Skeleton className="h-3 w-3 rounded-full" />
+          </div>
         </div>
       </div>
     </div>

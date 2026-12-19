@@ -124,11 +124,11 @@ export function ProductCard({ product, variant = "grid" }: ProductCardProps) {
   }
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-card transition-all duration-300 hover:border-foreground/20 hover:shadow-xl hover:shadow-zinc-900/[0.06] dark:hover:shadow-black/40">
+    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card transition-all duration-300 hover:border-foreground/20 hover:shadow-lg hover:shadow-zinc-900/[0.06] dark:hover:shadow-black/40">
       {/* Studio Gallery Image Stage */}
       <div
         className={cn(
-          "relative aspect-[4/4.1] w-full overflow-hidden p-6",
+          "relative aspect-[5/4] w-full overflow-hidden p-4",
           isExternalPhoto ? "bg-[#F4F4F5] dark:bg-zinc-200" : "bg-[#F4F4F5] dark:bg-zinc-900"
         )}
       >
@@ -150,7 +150,7 @@ export function ProductCard({ product, variant = "grid" }: ProductCardProps) {
 
         {/* Single Restrained Editorial Tag */}
         {topLabel && (
-          <span className="pointer-events-none absolute left-3.5 top-3.5 z-10 rounded-md bg-white/95 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-zinc-900 shadow-sm dark:bg-zinc-950/90 dark:text-zinc-100">
+          <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 rounded-md bg-white/95 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-900 shadow-sm dark:bg-zinc-950/90 dark:text-zinc-100">
             {topLabel}
           </span>
         )}
@@ -160,7 +160,7 @@ export function ProductCard({ product, variant = "grid" }: ProductCardProps) {
           type="button"
           onClick={() => toggleWishlist(product)}
           aria-label="Save to wishlist"
-          className="absolute right-3.5 top-3.5 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-zinc-700 shadow-sm transition-all duration-200 hover:scale-105 hover:text-zinc-950 dark:bg-zinc-950/85 dark:text-zinc-200 dark:hover:text-white"
+          className="absolute right-2.5 top-2.5 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-zinc-700 shadow-sm transition-all duration-200 hover:scale-105 hover:text-zinc-950 dark:bg-zinc-950/85 dark:text-zinc-200 dark:hover:text-white"
         >
           <Heart
             className={cn(
@@ -171,21 +171,21 @@ export function ProductCard({ product, variant = "grid" }: ProductCardProps) {
         </button>
 
         {/* Flush Architectural Frosted Action Bar on Hover */}
-        <div className="absolute inset-x-0 bottom-0 z-20 translate-y-full border-t border-black/5 bg-white/85 px-3 py-2.5 backdrop-blur-md transition-transform duration-300 ease-out group-hover:translate-y-0 dark:border-white/10 dark:bg-zinc-950/85">
-          <div className="flex items-center gap-2">
+        <div className="absolute inset-x-0 bottom-0 z-20 translate-y-full border-t border-black/5 bg-white/85 px-2.5 py-2 backdrop-blur-md transition-transform duration-300 ease-out group-hover:translate-y-0 dark:border-white/10 dark:bg-zinc-950/85">
+          <div className="flex items-center gap-1.5">
             <Button
               onClick={() => addToCart(product, { color: selectedColor, openDrawer: true })}
-              className="h-9 flex-1 rounded-lg bg-zinc-950 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+              className="h-8 flex-1 rounded-lg bg-zinc-950 text-[11px] font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
               size="sm"
             >
-              <ShoppingBag className="h-3.5 w-3.5" />
+              <ShoppingBag className="h-3 w-3" />
               Add to Bag
             </Button>
             <button
               type="button"
               onClick={() => setQuickViewProduct(product)}
               aria-label="Quick view product"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-white/90 text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-white/15 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-white/90 text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-white/15 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
             >
               <Eye className="h-3.5 w-3.5" />
             </button>
@@ -194,8 +194,8 @@ export function ProductCard({ product, variant = "grid" }: ProductCardProps) {
       </div>
 
       {/* Typographic Info Body */}
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-2 text-[11px]">
+      <div className="flex flex-1 flex-col p-3.5">
+        <div className="flex items-center justify-between gap-2 text-[10px]">
           <span className="font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             {product.brand}
           </span>
@@ -205,21 +205,21 @@ export function ProductCard({ product, variant = "grid" }: ProductCardProps) {
           </span>
         </div>
 
-        <Link href={`/products/${product.id}`} className="mt-1.5 block">
-          <h3 className="line-clamp-1 font-display text-[15px] font-semibold leading-snug text-foreground transition-colors group-hover:text-brand">
+        <Link href={`/products/${product.id}`} className="mt-1 block">
+          <h3 className="line-clamp-1 font-display text-sm font-semibold leading-snug text-foreground transition-colors group-hover:text-brand">
             {product.shortName}
           </h3>
         </Link>
-        <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{product.category}</p>
+        <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">{product.category}</p>
 
         {/* Price + Swatches Row */}
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-border/50 pt-3.5">
-          <div className="flex items-baseline gap-2 tabular-nums">
-            <span className="font-display text-base font-bold tracking-tight text-foreground">
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/50 pt-2.5">
+          <div className="flex items-baseline gap-1.5 tabular-nums">
+            <span className="font-display text-[15px] font-bold tracking-tight text-foreground">
               {formatPrice(product.price)}
             </span>
             {product.originalPrice > product.price && (
-              <span className="text-xs text-muted-foreground line-through">
+              <span className="text-[11px] text-muted-foreground line-through">
                 {formatPrice(product.originalPrice)}
               </span>
             )}
@@ -234,9 +234,9 @@ export function ProductCard({ product, variant = "grid" }: ProductCardProps) {
                   title={color.name}
                   onClick={() => setSelectedColor(color.name)}
                   className={cn(
-                    "h-3.5 w-3.5 rounded-full border border-black/15 transition-transform dark:border-white/25",
+                    "h-3 w-3 rounded-full border border-black/15 transition-transform dark:border-white/25",
                     selectedColor === color.name
-                      ? "scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-card"
+                      ? "scale-110 ring-2 ring-foreground ring-offset-1 ring-offset-card"
                       : "hover:scale-110"
                   )}
                   style={{ backgroundColor: color.hex }}

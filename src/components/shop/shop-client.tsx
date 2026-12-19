@@ -570,8 +570,8 @@ export function ShopClient({ initialCategory }: { initialCategory?: string }) {
         <div className="lg:col-span-9">
           {loadingInitial ? (
             viewMode === "grid" ? (
-              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {Array.from({ length: 6 }).map((_, idx) => (
+              <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+                {Array.from({ length: 8 }).map((_, idx) => (
                   <ProductCardSkeleton key={idx} variant="grid" />
                 ))}
               </div>
@@ -596,12 +596,12 @@ export function ShopClient({ initialCategory }: { initialCategory?: string }) {
           ) : (
             <>
               {viewMode === "grid" ? (
-                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
                   {items.map((product) => (
                     <ProductCard key={product.id} product={product} variant="grid" />
                   ))}
                   {loadingMore &&
-                    Array.from({ length: 3 }).map((_, idx) => (
+                    Array.from({ length: 4 }).map((_, idx) => (
                       <ProductCardSkeleton key={`sk-${idx}`} variant="grid" />
                     ))}
                 </div>
