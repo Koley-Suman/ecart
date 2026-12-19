@@ -5,6 +5,7 @@ export const STORAGE_KEYS = {
   demoUser: "ecart_v2_demo_user",
   promo: "ecart_v2_promo",
   reviews: "ecart_v2_reviews",
+  pendingStripeOrder: "ecart_pending_stripe_order",
 } as const;
 
 export function safeRead<T>(key: string, fallback: T): T {

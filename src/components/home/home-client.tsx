@@ -7,11 +7,9 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   ArrowRight,
   ArrowUpRight,
-  CheckCircle2,
   Lock,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
   Star,
   Truck,
   Zap,
@@ -137,48 +135,52 @@ export function HomeClient() {
 
   useEffect(() => {
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-      tl.from(".hero-eyebrow", { y: 16, opacity: 0, duration: 0.5 })
-        .from(".hero-title-line", { y: 36, opacity: 0, duration: 0.7, stagger: 0.08 }, "-=0.25")
-        .from(".hero-desc", { y: 16, opacity: 0, duration: 0.55 }, "-=0.35")
-        .from(".hero-cta", { y: 16, opacity: 0, duration: 0.45, stagger: 0.08 }, "-=0.3")
-        .from(".hero-metrics > div", { y: 14, opacity: 0, duration: 0.45, stagger: 0.06 }, "-=0.25")
+      const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
+
+      tl.from(".hero-kicker", { y: 14, opacity: 0, duration: 0.5 })
         .from(
-          ".hero-visual",
-          { scale: 0.95, opacity: 0, y: 20, duration: 0.85, ease: "power3.out" },
-          "-=0.7"
+          ".hero-line-inner",
+          {
+            yPercent: 115,
+            opacity: 0,
+            duration: 0.85,
+            stagger: 0.1,
+            clearProps: "transform",
+          },
+          "-=0.25"
         )
         .from(
-          ".hero-float-card",
-          { y: 18, opacity: 0, scale: 0.95, duration: 0.6, stagger: 0.12 },
-          "-=0.4"
+          ".hero-word",
+          {
+            y: 12,
+            opacity: 0,
+            duration: 0.45,
+            stagger: 0.025,
+            ease: "power3.out",
+            clearProps: "transform",
+          },
+          "-=0.45"
+        )
+        .from(
+          ".hero-cta",
+          { y: 14, opacity: 0, duration: 0.5, stagger: 0.08, clearProps: "transform" },
+          "-=0.25"
+        )
+        .from(
+          ".hero-rule",
+          { scaleX: 0, transformOrigin: "left center", duration: 0.65, ease: "power3.inOut" },
+          "-=0.3"
+        )
+        .from(
+          ".hero-metrics > div",
+          { y: 12, opacity: 0, duration: 0.45, stagger: 0.07, clearProps: "transform" },
+          "-=0.35"
+        )
+        .from(
+          ".hero-frame",
+          { opacity: 0, y: 20, scale: 0.98, duration: 0.85, ease: "power3.out", clearProps: "transform" },
+          "-=0.85"
         );
-
-      gsap.to(".hero-float-a", {
-        y: -8,
-        duration: 3.4,
-        repeat: -1,
-        yoyo: true,
-        ease: "sine.inOut",
-      });
-      gsap.to(".hero-float-b", {
-        y: 8,
-        duration: 4.1,
-        repeat: -1,
-        yoyo: true,
-        ease: "sine.inOut",
-      });
-
-      gsap.to(".hero-parallax-img", {
-        y: -30,
-        ease: "none",
-        scrollTrigger: {
-          trigger: heroRef.current,
-          start: "top top",
-          end: "bottom top",
-          scrub: 0.6,
-        },
-      });
     }, heroRef);
 
     return () => ctx.revert();
@@ -201,126 +203,116 @@ export function HomeClient() {
 
   return (
     <div className="overflow-x-clip">
-      {/* HERO SECTION */}
+      {/* EDITORIAL HERO SECTION */}
       <section
         ref={heroRef}
-        className="relative overflow-hidden border-b border-border/70 bg-gradient-to-b from-background via-muted/25 to-background"
+        className="relative border-b border-border bg-[#FAF9F6] dark:bg-[#0B0B0E]"
       >
-        <div className="bg-grid-pattern pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_80%)]" />
-        <div className="bg-radial-glow pointer-events-none absolute inset-0" />
-
-        <div className="container relative grid items-center gap-10 py-10 lg:grid-cols-12 lg:py-14">
-          {/* Left Copy Column */}
+        <div className="container grid items-center gap-10 py-10 lg:grid-cols-12 lg:gap-12 lg:py-14">
+          {/* Left Typography Column */}
           <div className="lg:col-span-6">
-            <div className="hero-eyebrow inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3.5 py-1.5 text-xs font-semibold text-brand backdrop-blur-sm">
-              <Sparkles className="h-3.5 w-3.5" />
-              Season 2026 Flagship Collection · Live Now
+            <div className="hero-kicker inline-flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+              <span className="h-px w-6 bg-foreground/40" />
+              Collection 04 · Hardware &amp; Essentials
             </div>
 
-            <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl xl:text-[4rem]">
-              <span className="hero-title-line block text-foreground">Elevated gear</span>
-              <span className="hero-title-line block text-foreground">for the modern</span>
-              <span className="hero-title-line block bg-gradient-to-r from-brand via-violet-500 to-fuchsia-500 bg-clip-text text-transparent">
-                everyday icon.
+            <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.03] tracking-tight text-foreground sm:text-5xl lg:text-[3.75rem]">
+              <span className="block overflow-hidden pb-1">
+                <span className="hero-line-inner block">Precision gear,</span>
+              </span>
+              <span className="block overflow-hidden pb-1">
+                <span className="hero-line-inner block">curated for</span>
+              </span>
+              <span className="block overflow-hidden pb-1">
+                <span className="hero-line-inner block text-brand">everyday form.</span>
               </span>
             </h1>
 
-            <p className="hero-desc mt-5 max-w-lg text-base leading-relaxed text-muted-foreground">
-              Curated flagship smartphones, studio-grade acoustics, precision smartwatches, and
-              contemporary apparel—backed by express delivery and 2-year Ecart Care.
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground">
+              {"Flagship smartphones, studio acoustics, Swiss-inspired watches, and architectural apparel—authenticated and dispatched within 48 hours."
+                .split(" ")
+                .map((word, idx) => (
+                  <span key={idx} className="hero-word mr-[0.28em] inline-block">
+                    {word}
+                  </span>
+                ))}
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="mt-8 flex flex-wrap items-center gap-4">
               <Magnetic className="hero-cta">
-                <Button
-                  variant="brand"
-                  size="xl"
-                  asChild
-                  className="rounded-full shadow-lg shadow-brand/25"
-                >
+                <Button size="xl" asChild className="rounded-full px-8 shadow-sm">
                   <Link href="/shop">
-                    Explore Collection <ArrowRight className="h-4.5 w-4.5" />
+                    Shop Collection <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
               </Magnetic>
               <div className="hero-cta">
-                <Button variant="outline" size="xl" asChild className="rounded-full">
-                  <Link href="/categories/Phone">Shop Flagship Tech</Link>
+                <Button variant="outline" size="xl" asChild className="rounded-full px-7">
+                  <Link href="/categories/Phone">Explore Flagship Tech</Link>
                 </Button>
               </div>
             </div>
 
-            {/* Inline Social Proof */}
-            <div className="hero-metrics mt-8 flex flex-wrap items-center gap-8 border-t border-border/80 pt-6">
+            <div className="hero-rule mt-9 h-px w-full bg-border" />
+
+            <div className="hero-metrics mt-6 grid grid-cols-3 gap-6">
               <div>
-                <p className="font-display text-2xl font-extrabold text-foreground">4.9/5</p>
-                <p className="text-xs text-muted-foreground">From 128k+ buyers</p>
+                <p className="font-display text-2xl font-bold tracking-tight text-foreground">
+                  {PRODUCTS.length}
+                </p>
+                <p className="text-xs text-muted-foreground">Curated products</p>
               </div>
               <div>
-                <p className="font-display text-2xl font-extrabold text-foreground">48h</p>
-                <p className="text-xs text-muted-foreground">Avg. express delivery</p>
+                <p className="font-display text-2xl font-bold tracking-tight text-foreground">
+                  48h
+                </p>
+                <p className="text-xs text-muted-foreground">Express dispatch</p>
               </div>
               <div>
-                <p className="font-display text-2xl font-extrabold text-foreground">100%</p>
-                <p className="text-xs text-muted-foreground">Verified authentic</p>
+                <p className="font-display text-2xl font-bold tracking-tight text-foreground">
+                  2-Yr
+                </p>
+                <p className="text-xs text-muted-foreground">Ecart Care cover</p>
               </div>
             </div>
           </div>
 
-          {/* Right Editorial Visual Stage (Dual-Mode Aware) */}
-          <div className="hero-visual relative flex items-center justify-center lg:col-span-6">
-            <div className="relative aspect-[5/4.5] w-full max-w-[540px] overflow-hidden rounded-[2rem] border border-zinc-200/80 bg-gradient-to-br from-rose-200 via-pink-100 to-indigo-200 p-5 shadow-2xl shadow-zinc-900/10 dark:border-white/15 dark:from-indigo-950 dark:via-fuchsia-950/90 dark:to-zinc-950 dark:shadow-brand/20">
-              {/* Soft decorative orbs */}
-              <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/50 blur-3xl dark:bg-violet-500/25" />
-              <div className="pointer-events-none absolute -bottom-16 -left-16 h-56 w-56 rounded-full bg-amber-300/40 blur-3xl dark:bg-rose-500/20" />
-
-              {/* Bold Visible Backdrop Wordmark */}
-              <div className="pointer-events-none absolute inset-x-0 top-5 select-none text-center font-display text-[5.25rem] font-black tracking-tighter text-zinc-950/[0.13] dark:text-white/[0.16] sm:text-[6.5rem]">
-                ECART
+          {/* Right Lookbook Frame (Clean, Calm, Zero Floating Clutter) */}
+          <div className="hero-frame lg:col-span-6">
+            <div className="relative overflow-hidden rounded-3xl border border-border bg-[#EFECE6] dark:bg-zinc-900">
+              <div className="flex items-center justify-between border-b border-black/5 px-6 py-3.5 text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-600 dark:border-white/10 dark:text-zinc-400">
+                <span>01 / Seasonal Lookbook</span>
+                <span className="font-mono">ECART—2026</span>
               </div>
 
-              {/* Hero Model Image */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/shopping_model.png"
-                alt="Ecart Flagship Style"
-                className="hero-parallax-img relative z-10 mx-auto h-full w-full object-contain object-bottom drop-shadow-[0_22px_36px_rgba(0,0,0,0.28)]"
-              />
-
-              {/* Floating Card A */}
-              <Link
-                href="/products/13"
-                className="hero-float-card hero-float-a absolute left-4 top-6 z-20 flex items-center gap-3 rounded-2xl border border-zinc-200/80 bg-white/95 p-2.5 pr-4 shadow-xl backdrop-blur-xl transition-transform hover:scale-105 dark:border-white/15 dark:bg-zinc-900/95 sm:left-5"
-              >
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/photos/headset.png"
-                    alt="Sony Headset"
-                    className="h-full w-full object-contain"
-                  />
+              <div className="relative aspect-[5/4.1] w-full overflow-hidden px-6 pt-4">
+                <div className="pointer-events-none absolute inset-x-0 top-6 select-none text-center font-display text-[5.5rem] font-black tracking-tighter text-zinc-950/[0.06] dark:text-white/[0.05] sm:text-[7rem]">
+                  ECART
                 </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/shopping_model.png"
+                  alt="Ecart Curated Lookbook"
+                  className="relative z-10 mx-auto h-full w-full object-contain object-bottom drop-shadow-[0_18px_28px_rgba(0,0,0,0.18)]"
+                />
+              </div>
+
+              <div className="flex items-center justify-between border-t border-black/5 bg-white/75 px-6 py-3.5 backdrop-blur-sm dark:border-white/10 dark:bg-zinc-950/75">
                 <div>
-                  <p className="text-[11px] font-bold text-foreground">Sony ULT WEAR</p>
-                  <p className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                    <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" /> 4.9 · $199
+                  <p className="text-xs font-semibold text-foreground">
+                    Sony ULT WEAR &amp; Atelier Essentials
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Complimentary express delivery over $75
                   </p>
                 </div>
-              </Link>
-
-              {/* Floating Card B */}
-              <Link
-                href="/shop?badge=Flash+Deal"
-                className="hero-float-card hero-float-b absolute bottom-5 right-4 z-20 flex items-center gap-2.5 rounded-2xl border border-zinc-900/10 bg-zinc-950/90 px-4 py-3 text-white shadow-xl backdrop-blur-xl transition-transform hover:scale-105 dark:border-white/20 dark:bg-white/95 dark:text-zinc-950 sm:right-5"
-              >
-                <CheckCircle2 className="h-5 w-5 text-emerald-400 dark:text-emerald-600" />
-                <div>
-                  <p className="text-[11px] font-semibold">Express Dispatch Active</p>
-                  <p className="text-[10px] text-zinc-300 dark:text-zinc-600">
-                    Free shipping over $75
-                  </p>
-                </div>
-              </Link>
+                <Link
+                  href="/products/13"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-foreground transition-colors hover:text-brand"
+                >
+                  Inspect <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
             </div>
           </div>
         </div>
@@ -594,7 +586,7 @@ export function HomeClient() {
                   <img
                     src="/photos/headset.png"
                     alt={dealProduct.shortName}
-                    className="h-full w-full animate-float object-contain drop-shadow-[0_24px_34px_rgba(79,70,229,0.35)]"
+                    className="h-full w-full object-contain drop-shadow-[0_24px_34px_rgba(79,70,229,0.28)] transition-transform duration-500 hover:scale-105"
                   />
                 </div>
               </div>

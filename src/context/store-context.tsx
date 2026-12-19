@@ -77,7 +77,12 @@ interface StoreContextValue {
     shippingAddress: ShippingAddress;
     shippingMethod: "standard" | "express" | "overnight";
     shippingFee: number;
-    paymentMethod: "Stripe Card" | "Demo Instant Checkout";
+    paymentMethod: Order["paymentMethod"];
+    itemsOverride?: CartItem[];
+    subtotalOverride?: number;
+    discountOverride?: number;
+    promoCodeOverride?: string;
+    orderIdOverride?: string;
   }) => Promise<Order>;
   advanceOrderStatus: (orderId: string) => void;
   getOrderById: (orderId: string) => Order | undefined;
@@ -398,21 +403,34 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       shippingMethod,
       shippingFee,
       paymentMethod,
+      itemsOverride,
+      subtotalOverride,
+      discountOverride,
+      promoCodeOverride,
+      orderIdOverride,
     }: {
       shippingAddress: ShippingAddress;
       shippingMethod: "standard" | "express" | "overnight";
       shippingFee: number;
-      paymentMethod: "Stripe Card" | "Demo Instant Checkout";
+      paymentMethod: Order["paymentMethod"];
+      itemsOverride?: CartItem[];
+      subtotalOverride?: number;
+      discountOverride?: number;
+      promoCodeOverride?: string;
+      orderIdOverride?: string;
     }): Promise<Order> => {
+      const orderItems = itemsOverride ?? [...cart];
+      const orderSubtotal = subtotalOverride ?? subtotal;
+      const orderDiscount = discountOverride ?? discount;
       const effectiveShipping = appliedPromo?.type === "shipping" ? 0 : shippingFee;
-      const taxable = Math.max(0, subtotal - discount);
+      const taxable = Math.max(0, orderSubtotal - orderDiscount);
       const tax = Number((taxable * 0.08).toFixed(2));
       const total = Number((taxable + effectiveShipping + tax).toFixed(2));
       const daysAhead = shippingMethod === "overnight" ? 1 : shippingMethod === "express" ? 3 : 6;
       const estDate = new Date();
       estDate.setDate(estDate.getDate() + daysAhead);
 
-      const orderId = generateOrderId();
+      const orderId = orderIdOverride || generateOrderId();
       const createdAt = new Date().toISOString();
       const newOrder: Order = {
         id: orderId,
@@ -425,25 +443,28 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         status: "Confirmed",
         paymentMethod,
         shippingMethod,
-        subtotal,
-        discount,
+        subtotal: orderSubtotal,
+        discount: orderDiscount,
         shippingFee: effectiveShipping,
         tax,
         total,
-        promoCode: appliedPromo?.code,
-        items: [...cart],
+        promoCode: promoCodeOverride ?? appliedPromo?.code,
+        items: orderItems,
         shippingAddress,
         shipment: buildShipmentInfo({
           orderId,
           createdAt,
           shippingAddress,
           shippingMethod,
-          items: [...cart],
+          items: orderItems,
           currentStatus: "Confirmed",
         }),
       };
 
-      setOrders((prev) => [newOrder, ...prev]);
+      setOrders((prev) => {
+        if (prev.some((o) => o.id === newOrder.id)) return prev;
+        return [newOrder, ...prev];
+      });
 
       if (user && !user.isDemo && db) {
         try {

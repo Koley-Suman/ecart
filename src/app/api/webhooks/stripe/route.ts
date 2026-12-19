@@ -5,7 +5,12 @@ export async function POST(req: NextRequest) {
   const secretKey = process.env.STRIPE_SECRET_KEY;
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
-  if (!secretKey || !secretKey.startsWith("sk_") || !webhookSecret || !webhookSecret.startsWith("whsec_")) {
+  if (
+    !secretKey ||
+    (!secretKey.startsWith("sk_") && !secretKey.startsWith("rk_")) ||
+    !webhookSecret ||
+    !webhookSecret.startsWith("whsec_")
+  ) {
     return NextResponse.json(
       { error: "Stripe secret (sk_...) or webhook secret (whsec_...) is not configured." },
       { status: 503 }

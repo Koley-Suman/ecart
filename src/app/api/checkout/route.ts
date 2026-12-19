@@ -15,12 +15,37 @@ const SHIPPING_FEES = {
   overnight: 24,
 } as const;
 
+type PaymentPreference = "auto" | "card" | "link";
+
+const isValidStripeSecret = (key?: string) =>
+  Boolean(key && (key.startsWith("sk_") || key.startsWith("rk_")));
+
+export async function GET() {
+  const secretKey = process.env.STRIPE_SECRET_KEY || "";
+  const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
+  const isValidSecret = isValidStripeSecret(secretKey);
+  const isValidPublishable = publishableKey.startsWith("pk_");
+
+  return NextResponse.json({
+    stripeReady: isValidSecret,
+    publishableConfigured: isValidPublishable,
+    mode: !isValidSecret
+      ? "demo"
+      : secretKey.includes("_test_")
+      ? "test"
+      : "live",
+    needsSecretKeyFix: Boolean(secretKey && !isValidSecret),
+  });
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as {
       items?: CheckoutItemInput[];
       shippingMethod?: keyof typeof SHIPPING_FEES;
       promoCode?: string;
+      customerEmail?: string;
+      paymentPreference?: PaymentPreference;
     };
 
     const rawItems = body.items ?? [];
@@ -76,15 +101,17 @@ export async function POST(req: NextRequest) {
         ? 0
         : baseShipping;
 
+    const taxable = Math.max(0, subtotal - discountAmount);
+    const taxCents = Math.round(taxable * 0.08 * 100);
+
     const secretKey = process.env.STRIPE_SECRET_KEY;
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
 
-    // Graceful demo mode when Stripe secret key (sk_...) is not supplied
-    if (!secretKey || !secretKey.startsWith("sk_")) {
-      return NextResponse.json({
-        demo: true,
-        message: "STRIPE_SECRET_KEY (sk_...) not configured; proceeding with instant demo order.",
-      });
+    if (!isValidStripeSecret(secretKey) || !secretKey) {
+      const hint = secretKey?.startsWith("whsec_")
+        ? "STRIPE_SECRET_KEY in .env.local is set to a webhook secret (whsec_...). Replace it with your Stripe Secret Key (sk_test_...) from Stripe Dashboard -> Developers -> API keys and restart the server."
+        : "STRIPE_SECRET_KEY (sk_test_...) is not set in .env.local. Add your Stripe test secret key and restart the server, or use Instant Demo Order.";
+      return NextResponse.json({ error: hint, needsSecretKeyFix: true }, { status: 400 });
     }
 
     const stripe = new Stripe(secretKey);
@@ -119,6 +146,17 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    if (taxCents > 0) {
+      lineItems.push({
+        price_data: {
+          currency: "usd",
+          product_data: { name: "Estimated Tax (8%)" },
+          unit_amount: taxCents,
+        },
+        quantity: 1,
+      });
+    }
+
     const coupon =
       discountAmount > 0
         ? await stripe.coupons.create({
@@ -129,21 +167,65 @@ export async function POST(req: NextRequest) {
           })
         : null;
 
-    const session = await stripe.checkout.sessions.create({
-      payment_method_types: ["card"],
+    const preference = body.paymentPreference ?? "auto";
+    const paymentMethodsParam: Stripe.Checkout.SessionCreateParams.PaymentMethodType[] | undefined =
+      preference === "card"
+        ? ["card"]
+        : preference === "link"
+        ? ["link", "card"]
+        : undefined; // Omitting enables Stripe automatic payment methods (Card, Link, Apple Pay, Google Pay)
+
+    const baseSessionParams: Stripe.Checkout.SessionCreateParams = {
       mode: "payment",
       line_items: lineItems,
-      ...(coupon ? { discounts: [{ coupon: coupon.id }] } : {}),
+      ...(body.customerEmail ? { customer_email: body.customerEmail } : {}),
+      ...(coupon
+        ? { discounts: [{ coupon: coupon.id }] }
+        : { allow_promotion_codes: true }),
+      billing_address_collection: "auto",
+      phone_number_collection: { enabled: true },
+      metadata: {
+        source: "ecart_nextjs",
+        shippingMethod,
+        promoCode: promo?.code || "",
+      },
       success_url: `${appUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${appUrl}/cancel`,
-    });
+    };
 
-    return NextResponse.json({ url: session.url, sessionId: session.id });
+    let session: Stripe.Checkout.Session;
+    try {
+      session = await stripe.checkout.sessions.create({
+        ...baseSessionParams,
+        ...(paymentMethodsParam ? { payment_method_types: paymentMethodsParam } : {}),
+      });
+    } catch (pmErr) {
+      // Fallback to dynamic payment methods if e.g. Link is not yet toggled on in Dashboard
+      if (paymentMethodsParam && preference === "link") {
+        session = await stripe.checkout.sessions.create(baseSessionParams);
+      } else {
+        throw pmErr;
+      }
+    }
+
+    if (!session.url) {
+      return NextResponse.json(
+        { error: "Stripe returned a session without a checkout URL." },
+        { status: 502 }
+      );
+    }
+
+    return NextResponse.json({
+      url: session.url,
+      sessionId: session.id,
+      livemode: session.livemode,
+    });
   } catch (err) {
     console.error("Stripe checkout session error:", err);
-    return NextResponse.json(
-      { error: "Failed to create checkout session" },
-      { status: 500 }
-    );
+    const message =
+      err instanceof Stripe.errors.StripeError
+        ? err.message
+        : "Failed to create Stripe checkout session";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

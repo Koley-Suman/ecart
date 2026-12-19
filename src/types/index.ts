@@ -136,7 +136,7 @@ export interface Order {
   createdAt: string;
   estimatedDelivery: string;
   status: OrderStatus;
-  paymentMethod: "Stripe Card" | "Demo Instant Checkout";
+  paymentMethod: "Stripe Card" | "Stripe Link" | "Stripe Checkout" | "Demo Instant Checkout";
   shippingMethod: "standard" | "express" | "overnight";
   subtotal: number;
   discount: number;

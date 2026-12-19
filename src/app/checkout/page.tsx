@@ -1,18 +1,22 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   CheckCircle2,
   CreditCard,
+  Info,
   Loader2,
   Lock,
   ShieldCheck,
   Sparkles,
   Truck,
+  Wallet,
 } from "lucide-react";
 import { useStore } from "@/context/store-context";
+import { STORAGE_KEYS } from "@/lib/storage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,6 +46,15 @@ const SHIPPING_OPTIONS = [
   },
 ];
 
+type StripePreference = "auto" | "card" | "link";
+
+interface StripeStatus {
+  stripeReady: boolean;
+  publishableConfigured: boolean;
+  mode: "test" | "live" | "demo";
+  needsSecretKeyFix: boolean;
+}
+
 export default function CheckoutPage() {
   const router = useRouter();
   const { user, cart, subtotal, discount, appliedPromo, placeOrder } = useStore();
@@ -49,6 +62,8 @@ export default function CheckoutPage() {
     "express"
   );
   const [paymentMode, setPaymentMode] = useState<"stripe" | "demo">("stripe");
+  const [stripePref, setStripePref] = useState<StripePreference>("auto");
+  const [stripeStatus, setStripeStatus] = useState<StripeStatus | null>(null);
   const [processing, setProcessing] = useState(false);
 
   const [form, setForm] = useState({
@@ -62,6 +77,13 @@ export default function CheckoutPage() {
     postalCode: "",
     country: "United States",
   });
+
+  useEffect(() => {
+    fetch("/api/checkout")
+      .then((r) => r.json())
+      .then((data: StripeStatus) => setStripeStatus(data))
+      .catch(() => {});
+  }, []);
 
   const selectedShipping = SHIPPING_OPTIONS.find((s) => s.id === shippingMethod)!;
   const effectiveShipping =
@@ -97,24 +119,48 @@ export default function CheckoutPage() {
             })),
             shippingMethod,
             promoCode: appliedPromo?.code,
+            customerEmail: form.email,
+            paymentPreference: stripePref,
           }),
         });
-        const data = await res.json();
-        if (data.url && !data.demo) {
-          window.location.href = data.url;
-          return;
+        const data = (await res.json()) as {
+          url?: string;
+          sessionId?: string;
+          demo?: boolean;
+          error?: string;
+        };
+
+        if (!res.ok || !data.url) {
+          throw new Error(
+            data.error || "Unable to launch Stripe Checkout. Verify STRIPE_SECRET_KEY in .env.local."
+          );
         }
-        // Seamless fallback when STRIPE_SECRET_KEY isn't configured in .env.local
-        const order = await placeOrder({
-          shippingAddress: form,
-          shippingMethod,
-          shippingFee: effectiveShipping,
-          paymentMethod: "Demo Instant Checkout",
-        });
-        toast.success("Order confirmed!", {
-          description: "Stripe key unset — completed via instant demo checkout.",
-        });
-        router.push(`/success?orderId=${encodeURIComponent(order.id)}`);
+
+        // Persist checkout context so /success can verify & record the order after Stripe redirect
+        try {
+          window.sessionStorage.setItem(
+            STORAGE_KEYS.pendingStripeOrder,
+            JSON.stringify({
+              sessionId: data.sessionId,
+              shippingAddress: form,
+              shippingMethod,
+              shippingFee: effectiveShipping,
+              paymentMethod:
+                stripePref === "link"
+                  ? "Stripe Link"
+                  : stripePref === "card"
+                  ? "Stripe Card"
+                  : "Stripe Checkout",
+              items: cart,
+              subtotal,
+              discount,
+              promoCode: appliedPromo?.code,
+            })
+          );
+        } catch {
+          // ignore storage errors
+        }
+        window.location.assign(data.url);
         return;
       }
 
@@ -125,8 +171,8 @@ export default function CheckoutPage() {
         paymentMethod: "Demo Instant Checkout",
       });
       router.push(`/success?orderId=${encodeURIComponent(order.id)}`);
-    } catch {
-      toast.error("Unable to complete checkout right now.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Unable to complete checkout right now.");
     } finally {
       setProcessing(false);
     }
@@ -157,7 +203,10 @@ export default function CheckoutPage() {
             Complete Your Order
           </h1>
         </div>
-        <Link href="/cart" className="text-sm font-medium text-muted-foreground hover:text-foreground">
+        <Link
+          href="/cart"
+          className="text-sm font-medium text-muted-foreground hover:text-foreground"
+        >
           ← Edit Bag
         </Link>
       </div>
@@ -323,14 +372,29 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* Step 3: Payment Mode */}
+          {/* Step 3: Payment Mode (Stripe Test Mode + Card/Link/Wallets + Demo) */}
           <div className="rounded-2xl border bg-card p-6 shadow-sm">
-            <h2 className="mb-5 flex items-center gap-2.5 font-display text-lg font-bold">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-xs text-white">
-                3
-              </span>
-              Payment Method
-            </h2>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2.5 font-display text-lg font-bold">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-xs text-white">
+                  3
+                </span>
+                Payment Method
+              </h2>
+              {stripeStatus && (
+                <Badge
+                  variant={stripeStatus.stripeReady ? "success" : "warning"}
+                  className="text-[11px]"
+                >
+                  {stripeStatus.mode === "test"
+                    ? "Stripe Test Mode Ready"
+                    : stripeStatus.mode === "live"
+                    ? "Stripe Live Mode"
+                    : "Demo Mode Active"}
+                </Badge>
+              )}
+            </div>
+
             <div className="grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
@@ -346,9 +410,9 @@ export default function CheckoutPage() {
                   <CreditCard className="h-5 w-5 text-brand" />
                   {paymentMode === "stripe" && <CheckCircle2 className="h-4 w-4 text-brand" />}
                 </div>
-                <p className="text-sm font-bold">Stripe Checkout</p>
+                <p className="text-sm font-bold">Stripe Hosted Checkout</p>
                 <p className="text-xs text-muted-foreground">
-                  Cards, Apple Pay & Link (falls back to demo if key unset)
+                  Pay via Card, Stripe Link, Apple Pay, or Google Pay
                 </p>
               </button>
 
@@ -368,10 +432,79 @@ export default function CheckoutPage() {
                 </div>
                 <p className="text-sm font-bold">Instant Demo Order</p>
                 <p className="text-xs text-muted-foreground">
-                  Test full order tracking & receipt instantly with zero charge
+                  Skip Stripe redirect & test order tracking instantly
                 </p>
               </button>
             </div>
+
+            {/* Stripe Test Mode Method Selector + Card Helper */}
+            {paymentMode === "stripe" && (
+              <div className="mt-4 space-y-4 rounded-xl border bg-muted/35 p-4">
+                <div>
+                  <p className="mb-2 text-xs font-semibold text-foreground">
+                    Choose Stripe Checkout Payment Flow
+                  </p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: "auto" as const, label: "All Methods", sub: "Card, Link, Pay", icon: Wallet },
+                      { id: "card" as const, label: "Card Only", sub: "Visa / MC / Amex", icon: CreditCard },
+                      { id: "link" as const, label: "Stripe Link", sub: "1-Click Express", icon: Sparkles },
+                    ].map((opt) => {
+                      const Icon = opt.icon;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setStripePref(opt.id)}
+                          className={cn(
+                            "flex flex-col items-start rounded-lg border bg-background p-2.5 text-left transition-all",
+                            stripePref === opt.id
+                              ? "border-brand ring-1 ring-brand"
+                              : "hover:border-foreground/30"
+                          )}
+                        >
+                          <Icon className="mb-1 h-3.5 w-3.5 text-brand" />
+                          <span className="text-xs font-semibold">{opt.label}</span>
+                          <span className="text-[10px] text-muted-foreground">{opt.sub}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {stripeStatus && !stripeStatus.stripeReady ? (
+                  <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <div>
+                      <p className="font-semibold">Stripe Secret Key required for redirect</p>
+                      <p className="mt-0.5 opacity-90">
+                        Add your <code>sk_test_...</code> Secret Key from{" "}
+                        <strong>Stripe Dashboard → Developers → API keys</strong> into{" "}
+                        <code>STRIPE_SECRET_KEY</code> in <code>.env.local</code> and restart{" "}
+                        <code>npm run dev</code> to redirect to Stripe&apos;s payment page. Or
+                        switch to <strong>Instant Demo Order</strong> to test without keys.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-start gap-2.5 rounded-lg border bg-background/80 p-3 text-xs text-muted-foreground">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                    <div className="space-y-1">
+                      <p className="font-semibold text-foreground">Stripe Test Mode Reference</p>
+                      <p>
+                        Card: <code className="font-mono text-foreground">4242 4242 4242 4242</code>{" "}
+                        · Future expiry (<code className="font-mono text-foreground">12/28</code>) ·
+                        CVC <code className="font-mono text-foreground">424</code>
+                      </p>
+                      <p>
+                        Link Test: enter any email &amp; OTP{" "}
+                        <code className="font-mono text-foreground">000000</code> on Stripe Link.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -385,12 +518,15 @@ export default function CheckoutPage() {
                   key={`${item.id}-${item.selectedColor || ""}-${item.selectedSize || ""}`}
                   className="flex items-center gap-3 py-3"
                 >
-                  <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border bg-muted/50 p-1.5">
+                  <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border bg-white p-1.5 dark:bg-zinc-100">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={item.imageUrl}
                       alt={item.shortName}
-                      className="h-full w-full object-contain"
+                      className={cn(
+                        "h-full w-full object-contain",
+                        item.imageUrl.startsWith("http") && "mix-blend-multiply"
+                      )}
                     />
                     <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1 text-[10px] font-bold text-background">
                       {item.quantity}
@@ -429,7 +565,7 @@ export default function CheckoutPage() {
                 </span>
               </div>
               <div className="flex justify-between text-muted-foreground">
-                <span>Estimated Tax</span>
+                <span>Estimated Tax (8%)</span>
                 <span className="text-foreground">{formatPrice(tax)}</span>
               </div>
               <Separator className="my-2" />
@@ -448,18 +584,22 @@ export default function CheckoutPage() {
             >
               {processing ? (
                 <>
-                  <Loader2 className="h-4.5 w-4.5 animate-spin" /> Processing...
+                  <Loader2 className="h-4.5 w-4.5 animate-spin" />{" "}
+                  {paymentMode === "stripe" ? "Redirecting to Stripe..." : "Placing Order..."}
                 </>
               ) : (
                 <>
-                  <Lock className="h-4 w-4" /> Place Order · {formatPrice(total)}
+                  <Lock className="h-4 w-4" />{" "}
+                  {paymentMode === "stripe"
+                    ? `Pay ${formatPrice(total)} via Stripe`
+                    : `Place Demo Order · ${formatPrice(total)}`}
                 </>
               )}
             </Button>
 
             <div className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground">
               <ShieldCheck className="h-4 w-4 text-emerald-500" />
-              Buyer Protection & 30-day free returns included
+              Buyer Protection &amp; 30-day free returns included
             </div>
           </div>
         </div>
